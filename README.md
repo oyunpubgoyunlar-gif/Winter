@@ -39,3 +39,19 @@ Gerçek cihazda yön kilidi ve uzun süreli performansı ayrıca kontrol edin.
 `bridge.js` mimariyi, `interior.js` eşyaları ve `orbit.js` dış manzarayı yönetir.
 `kit.js` ortak 3B bileşenleri, `render.js` çizim birleştirmeyi ve parıltı efektini içerir.
 `public/` içindeki dokular yereldir. Harici model servisi veya API anahtarı gerekmez.
+
+### Cam, hologramlar ve mobil çizim
+
+`src/glass.js` pencere ile kubbenin fiziksel cam özelliklerini belirler.
+`src/render.js` önce camın arkasındaki uzay katmanlarını, ardından iç mekânı
+çizer. Bu sıralama, cam kırılması için hazırlanan ara görüntüye karakterleri
+ve mobilyaları dahil etmez.
+
+`src/holograms.js` duvar grafiklerini ve masa projeksiyonunu üretir.
+`src/materials.js` metal yüzeylerin normal ve pürüzlülük haritalarını,
+oda geometrisine göre sabit ortam gölgelemesini ve karakterlerin kenar
+ışığını hesaplar. Odanın boyutları veya sütun konumları değişirse gölgeleme
+haritasının ölçülerini de güncelleyin.
+
+Performans düştüğünde çizim çözünürlüğü ve camın kırılma çözünürlüğü
+azalır. Tam ekran parıltı işlemi kapanır, yerel ışık haleleri kalır.

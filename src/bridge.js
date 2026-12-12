@@ -1,3 +1,5 @@
+import { titanium } from "./materials";
+import { display } from "./holograms";
 import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import {
@@ -10,7 +12,6 @@ import {
   mesh,
   cyl,
   ball,
-  grain,
   trim,
   navy,
   ivory,
@@ -26,7 +27,6 @@ import {
   pi,
   paint,
   panel,
-  tick,
   place,
 } from "./kit";
 
@@ -72,6 +72,10 @@ function dome() {
     0,
     0,
   );
+  // Terminate the ceiling at the window instead of covering the sky outside.
+  const edge = ceiling.geometry.attributes.position;
+  for (let i = 0; i < edge.count; i++)
+    edge.setY(i, Math.max(edge.getY(i), -5.18));
   ceiling.rotation.x = pi / 2;
   ceiling.castShadow = false;
   for (const [r, y, w, m] of [
@@ -142,7 +146,7 @@ function niche(x) {
     );
     box(p, pink, 0, y + 0.61, 0.85, 0.81, 0.038, 0.04);
     box(p, silver, 0, y - 0.62, 0.86, 1.02, 0.065, 0.28);
-    glow(p, 0, y + 0.3, 0.88, 1.35, 1.38, 0xb271ff, 0.88);
+    glow(p, 0, y + 0.3, 0.88, 1.35, 1.38, 0xb271ff, 0.71);
     const rocket = group(p, 0, y - 0.17, 0.96);
     ball(rocket, ivory, 0, 0, 0, 0.137, 0.387, 0.137);
     cyl(rocket, gold, 0, 0.31, 0, 0.016, 0.238, 0.124);
@@ -181,7 +185,7 @@ function window() {
     const p = group(scene, 5.2 * s, 0, -4.28);
     p.rotation.y = -s * 0.966;
     const x = s * 7.2;
-    box(p, ivory, x, 2.72, -0.18, 14.4, 5.44, 0.36);
+    box(p, titanium(false, s), x, 2.72, -0.18, 14.4, 5.44, 0.36);
     for (const y of [0.18, 0.96, 4.47, 5.27]) {
       box(p, trim, x, y, 0.012, 14.4, y == 0.18 ? 0.28 : 0.042, 0.062);
       if (y != 0.96)
@@ -199,102 +203,18 @@ function window() {
     pool(p, x, 0, 19, 2.6);
     pool(p, x, 0, 19, 0.92);
     niche(s * 5.18);
-    display(group(p, s * 3.04, 2.84, 0.064), s);
+    // A recessed joint behind each floating display gives the glass a depth cue.
+    for (const offset of [2.42, 5.78, 9.14]) {
+      box(p, trim, s * offset, 2.71, 0.004, 0.011, 3.46, 0.007);
+      for (const y of [1.09, 4.33])
+        box(p, silver, s * offset, y, 0.009, 0.034, 0.119, 0.008);
+    }
+    display(group(p, s * 3.46, 2.79, 0.115), s);
   }
-}
-function display(p, s) {
-  const map = paint(768, 480, (c) => {
-    c.fillStyle = "#131832";
-    c.fillRect(0, 0, 768, 480);
-    c.strokeStyle = "#31315a";
-    for (let i = 0; i < 768; i += 32) {
-      c.strokeRect(0, i, 768, 32);
-      c.strokeRect(i, 0, 32, 480);
-    }
-    c.fillStyle = "#c9f6ff";
-    c.font = "bold 24px monospace";
-    c.fillText(s < 0 ? "YILDIZ HARİTASI" : "ATMOSFER  /  04", 36, 52);
-    c.fillStyle = "#a290fa";
-    c.font = "18px monospace";
-    c.fillText("L U N A   +   04", 545, 51);
-    const circle = (x, y, r) => {
-      c.beginPath();
-      c.arc(x, y, r, 0, 2 * pi);
-      c.stroke();
-    };
-    c.strokeStyle = "#7567be";
-    for (let i = 1; i < 5; i++)
-      circle(s < 0 ? 388 : 192, 258, i * (s < 0 ? 49 : 33));
-    c.shadowBlur = 10;
-    c.shadowColor = "#62c8ff";
-    c.strokeStyle = "#95dcff";
-    c.lineWidth = 3;
-    if (s < 0) {
-      for (let i = 0; i < 190; i++)
-        c.fillRect(768 * Math.random(), 405 * Math.random() + 70, 3, 3);
-      const path = [
-        [68, 318],
-        [138, 203],
-        [258, 233],
-        [318, 141],
-        [406, 191],
-        [517, 129],
-        [663, 243],
-        [558, 274],
-        [517, 129],
-        [459, 343],
-        [260, 232],
-      ];
-      c.beginPath();
-      for (const [x, y] of path) {
-        c.lineTo(x, y);
-        c.fillStyle = "#fff";
-        c.fillRect(x - 5, y - 5, 10, 10);
-      }
-      c.stroke();
-      c.strokeStyle = "#cbb3ff";
-      circle(610, 365, 41);
-      c.beginPath();
-      c.ellipse(610, 365, 75, 13, -0.32, 0, pi * 2);
-      c.stroke();
-    } else {
-      c.fillStyle = "#a7faff";
-      c.font = "bold 44px monospace";
-      c.fillText("−12°C", 124, 270);
-      for (let i = 0; i < 3; i++) {
-        c.fillStyle = ["#8ddfff", "#ce99ff", "#ffcca0"][i];
-        c.fillRect(379, 129 + i * 54, 290 - 53 * i, 11);
-      }
-      c.beginPath();
-      for (let i = 0; i < 90; i++)
-        c.lineTo(
-          369 + i * 4,
-          342 + Math.sin(i * 0.22) * 28 + Math.sin(i * 3.4) * 14,
-        );
-      c.stroke();
-    }
-  });
-  box(p, trim, 0, 0, -0.02, 3.45, 2.22, 0.08, 0.04);
-  const screen = panel(p, map, 0, 0, 0.035, 3.36, 2.1);
-  const line = box(
-    p,
-    lit(0x92eaff, { transparent: true, opacity: 0.27 }),
-    0,
-    0,
-    0.05,
-    3.32,
-    0.014,
-    0.01,
-  );
-  glow(p, 0, 0, 0.19, 5, 3.7, 0x5e59fc, 0.25);
-  tick.push((t) => {
-    screen.material.opacity = 0.92 + 0.055 * Math.sin(t * 2);
-    line.position.y = Math.sin(t * 0.76) * 1.02;
-  });
 }
 export function bridge(renderer) {
   lighting(renderer);
-  const floor = metal(0xa595a1, 0.41, 0.38, { map: grain });
+  const floor = titanium(true);
   box(scene, floor, 0, -0.105, 5, 38, 0.2, 19);
   for (const r of [3.9, 3.98, 5.6, 7.53])
     ring(scene, r === 3.98 ? gold : trim, 0, 0, 0.5, r, 0.012);

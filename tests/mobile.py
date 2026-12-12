@@ -21,7 +21,23 @@ with sync_playwright() as playwright:
     page.wait_for_selector("#line.show")
     assert not page.locator("#rotate").is_visible()
     assert "rüzgârını" in line.inner_text()
-    print("Portrait and landscape OK", flush=True)
+    glass = page.locator(".glass").evaluate_all(
+        """nodes => nodes.map(node => {
+          const style = getComputedStyle(node)
+          return [style.backdropFilter, style.borderTopWidth, style.boxShadow]
+        })"""
+    )
+    assert glass and all(
+        "blur(20px)" in blur and width == "1px" and "inset" in shadow
+        for blur, width, shadow in glass
+    )
+    page.evaluate("""() => {
+        window.ripplePlayed = false
+        document.addEventListener('animationstart', event => {
+            if (event.animationName === 'ripple') window.ripplePlayed = true
+        })
+    }""")
+    print("Portrait, landscape and glass styles OK", flush=True)
     for x, y, word in [(422, 225, "Astro"), (504, 156, "Merhaba"), (505, 287, "Mırrr")]:
         page.touchscreen.tap(x, y)
         assert word in line.inner_text(), line.inner_text()
@@ -29,6 +45,7 @@ with sync_playwright() as playwright:
     for button in ["score", "explore", "collection"]:
         page.locator("#" + button).tap()
         assert "Yakında" in line.inner_text()
+    assert page.evaluate("window.ripplePlayed")
     page.locator("#focus").tap()
     assert page.locator("#focus").get_attribute("aria-pressed") == "true"
     page.locator("#camera").tap()

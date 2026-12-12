@@ -1,4 +1,5 @@
-import * as T from "three";
+import { projection } from "./holograms";
+
 import {
   scene,
   metal,
@@ -6,7 +7,6 @@ import {
   box,
   ring,
   bar,
-  mesh,
   cyl,
   ball,
   trim,
@@ -55,40 +55,16 @@ function consoleTable() {
     );
   }
   const holo = group(p, 0, 2.3, 0);
-  const wire = lit(0x79edff, {
-    wireframe: true,
-    transparent: true,
-    opacity: 0.51,
-  });
-  const planet = mesh(holo, new T.IcosahedronGeometry(0.5, 4), wire, 0, 0, 0);
-  ball(
-    holo,
-    lit(0x348bff, { transparent: true, opacity: 0.44 }),
-    0,
-    0,
-    0,
-    0.485,
-  );
+  projection(p, holo);
   const orbit = ring(holo, white, 0, 0, 0, 0.81, 0.012, 1.23);
   orbit.rotation.y = 0.34;
   ring(holo, blue, 0, 0, 0, 0.66, 0.009, 0.36).rotation.y = 1.1;
   const star = ball(holo, white, 0, 0, 0, 0.045);
-  glow(holo, 0, 0, 0, 2.4, 2.4, 0x23acff, 0.74);
-  glow(p, 0, 1.43, 0, 2.79, 0.66, 0x58eeff, 1);
-  cyl(
-    p,
-    lit(0x44cfff, { transparent: true, opacity: 0.1, depthWrite: false }),
-    0,
-    1.77,
-    0,
-    0.48,
-    0.77,
-    0.16,
-  );
+  glow(holo, 0, 0, 0, 2.4, 2.4, 0x23acff, 0.21);
+  glow(p, 0, 1.43, 0, 2.79, 0.66, 0x58eeff, 0.71);
   for (let i = 0; i < 3; i++)
     ring(p, blue, 0, 1.49 + i * 0.115, 0, 0.2 + i * 0.04, 0.007);
   tick.push((t) => {
-    planet.rotation.y = t * 0.19;
     holo.position.y = 2.34 + Math.sin(t * 0.92) * 0.06;
     star.position
       .set(0.81 * Math.cos(t), 0.81 * Math.sin(t), 0)

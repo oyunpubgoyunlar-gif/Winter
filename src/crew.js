@@ -87,7 +87,7 @@ function captain() {
   const root = group(scene, 0, 0, 2.34),
     body = group(root);
   pool(root, 0, 0, 2.75, 1.75);
-  pool(root, 0, 0.13, 1.55, 0.84);
+  const contact = pool(root, 0, 0.13, 1.55, 0.84);
   const head = group(body, 0, 1.661, 0);
   head.rotation.x = -0.19;
   fuzzy(head, 0, 0, 0, 0.758, 0.708, 0.638, 19000);
@@ -127,7 +127,9 @@ function captain() {
   tick.push((t) => {
     const dt = t - start,
       joy = Math.max(0, 1 - dt / 2.1);
-    body.position.y = joy * 0.28 * Math.abs(Math.sin(dt * 6));
+    body.position.y = joy * 0.215 * Math.abs(Math.sin(dt * 6));
+    contact.material.opacity = 0.84 - body.position.y * 2.5;
+    contact.scale.setScalar(1 + body.position.y * 1.4);
     body.scale.y = 1 + Math.sin(t * 2.38) * 0.016;
     head.rotation.y = 0.17 * Math.sin(t * 0.91);
     head.rotation.z =
@@ -206,12 +208,14 @@ function astro() {
     0.396,
     0.04,
   );
-  pool(scene, 1.79, 0.04, 1.72, 1.2, 0.014, 0x19172b, 0.42);
+  const shadow = pool(scene, 1.79, 0.04, 1.72, 1.2, 0.014, 0x19172b, 0.42);
   let until = -1;
   tick.push((t) => {
     const waving = t < until;
     root.position.y = 2.49 + 0.123 * Math.sin(t * 1.89);
     root.position.x = 1.79 + 0.071 * Math.sin(t * 0.9);
+    shadow.position.x = root.position.x;
+    shadow.material.opacity = 0.42 - (root.position.y - 2.49) * 0.5;
     root.rotation.set(
       -0.079,
       -0.31 + 0.119 * Math.sin(t * 1.15),
@@ -273,6 +277,7 @@ function cat() {
       );
   }
   ball(head, blush, 0, -0.031, 0.343, 0.039, 0.026, 0.018);
+  const tailShadow = pool(root, 0.55, -0.144, 0.84, 0.4, 0.014, 0x181326, 0.67);
   const tail = group(root, 0.19, 0.121, -0.144);
   curve(
     tail,
@@ -290,6 +295,8 @@ function cat() {
   tick.push((t) => {
     const happy = t < until;
     tail.rotation.y = 0.53 * Math.sin(t * (happy ? 6 : 2));
+    tailShadow.position.z = -0.144 - 0.36 * Math.sin(tail.rotation.y);
+    tailShadow.rotation.z = -tail.rotation.y;
     head.rotation.set(
       -0.25 + (happy ? 0.11 * Math.sin(t * 9) : 0),
       0.16 * Math.sin(t),

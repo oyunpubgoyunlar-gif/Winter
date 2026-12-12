@@ -35,7 +35,15 @@ export function batch(scene) {
 }
 
 // Downsample highlights before blurring. Retain the local halos at low frame rates.
-export function bloom(renderer) {
+export function bloom(renderer, exterior) {
+  // Only the sky, planet and its satellites enter the glass transmission pass.
+  function drawLayers(scene, camera) {
+    renderer.render(exterior, camera);
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    renderer.render(scene, camera);
+    renderer.autoClear = true;
+  }
   const color = new T.WebGLRenderTarget(1, 1, {
     samples: 2,
     colorSpace: T.SRGBColorSpace,
@@ -92,7 +100,7 @@ export function bloom(renderer) {
         a.setSize(1, 1);
         b.setSize(1, 1);
       }
-      renderer.render(scene, camera);
+      drawLayers(scene, camera);
       return;
     }
     const { width, height } = renderer.domElement;
@@ -100,7 +108,7 @@ export function bloom(renderer) {
     a.setSize(width >> 2, height >> 2);
     b.setSize(a.width, a.height);
     renderer.setRenderTarget(color);
-    renderer.render(scene, camera);
+    drawLayers(scene, camera);
     filter(color, a, 0);
     filter(a, b, 1, 1.85, 0);
     filter(b, a, 1, 0, 1.85);

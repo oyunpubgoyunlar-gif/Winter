@@ -1,3 +1,5 @@
+import { glazing } from "./glass";
+import { lightCrew } from "./materials";
 import * as T from "three";
 import {
   createIcons,
@@ -31,6 +33,19 @@ createIcons({
     Smartphone,
   },
 });
+document.addEventListener("pointerdown", (e) => {
+  const button = e.target.closest("button.glass");
+  if (!button) return;
+  const r = button.getBoundingClientRect();
+  const ripple = document.createElement("span");
+  ripple.className = "splash";
+  ripple.style.left = e.clientX - r.left + "px";
+  ripple.style.top = e.clientY - r.top + "px";
+  ripple.addEventListener("animationend", () => ripple.remove(), {
+    once: true,
+  });
+  button.append(ripple);
+});
 const el = (id) => document.getElementById(id);
 const canvas = document.querySelector("canvas");
 const renderer = new T.WebGLRenderer({
@@ -41,16 +56,15 @@ const renderer = new T.WebGLRenderer({
 const camera = new T.PerspectiveCamera(44, 1, 0.08, 90);
 camera.position.set(0, 3.25, 10);
 camera.rotation.order = "YXZ";
-orbit();
+const exterior = new T.Scene();
+orbit(exterior);
 bridge(renderer);
+glazing(exterior, scene.environment);
 interior();
 batch(scene);
-const render = bloom(renderer);
+const render = bloom(renderer, exterior);
 const actors = crew();
-for (const actor of actors)
-  actor.root.traverse((o) => {
-    o.castShadow = false;
-  });
+lightCrew(actors);
 const roots = actors.map((a) => a.root);
 let t = 0,
   quality = 1,
@@ -176,6 +190,7 @@ function resize() {
     2 * Math.atan(Math.max(0.432, 0.83 / camera.aspect)),
   );
   camera.updateProjectionMatrix();
+  renderer.transmissionResolutionScale = quality === 1 ? 1 : 0.76;
   renderer.setPixelRatio(
     Math.min(
       devicePixelRatio,
@@ -210,6 +225,8 @@ function draw(now) {
   }
   const damp = (v, to) => T.MathUtils.damp(v, to, 6, dt);
   camera.rotation.y = damp(camera.rotation.y, yaw);
+  camera.position.x = -0.93 * Math.sin(camera.rotation.y);
+  camera.position.y = 3.25 + 0.4 * (camera.rotation.x + 0.144);
   camera.rotation.x = damp(camera.rotation.x, -0.144 + pitch);
   zoom = damp(zoom, targetZoom);
   camera.zoom = zoom;
