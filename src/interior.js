@@ -15,7 +15,6 @@ import {
   gold,
   silver,
   blue,
-  pink,
   white,
   group,
   glow,
@@ -27,7 +26,7 @@ import {
 } from "./kit";
 
 function consoleTable() {
-  const p = group(scene, -3.28, 0, 1.24);
+  const p = group(scene, -3.55, 0, 1.24);
   pool(p, 0, 0, 3.8, 2.74);
   cyl(p, trim, 0, 0.092, 0, 0.69, 0.18, 0.84);
   ring(p, blue, 0, 0.066, 0, 0.8, 0.021);
@@ -52,7 +51,7 @@ function consoleTable() {
       0.021,
       0.012,
       i % 4 ? 0.036 : 0.144,
-    );
+    ).userData.staticLED = true;
   }
   const holo = group(p, 0, 2.3, 0);
   projection(p, holo);
@@ -71,6 +70,7 @@ function consoleTable() {
       .applyQuaternion(orbit.quaternion);
   });
 }
+const foliage = [0x125052, 0x198376, 0x349f87].map((color) => metal(color));
 function plant(x, y, z, k) {
   const p = group(scene, x, y, z);
   p.scale.setScalar(k);
@@ -82,21 +82,12 @@ function plant(x, y, z, k) {
     const g = group(p, 0, 0.6, 0);
     g.rotation.y = i * 2.4;
     const h = 0.46 + 0.023 * i;
-    const leaf = ball(
-      g,
-      metal([0x285c50, 0x478654, 0x589e77][i % 3]),
-      0,
-      h * 0.83,
-      0.32,
-      0.156,
-      h,
-      0.064,
-    );
+    const leaf = ball(g, foliage[i % 3], 0, h * 0.83, 0.32, 0.156, h, 0.064);
     leaf.rotation.x = 1.1 - 0.046 * i;
   }
 }
 function telescope() {
-  const p = group(scene, -2.63, 0, -2.19);
+  const p = group(scene, -2.48, 0, -2.71);
   pool(p, 0, 0, 2.55, 1.79);
   for (let i = 0; i < 3; i++) {
     const g = group(p);
@@ -131,7 +122,7 @@ function library() {
   box(p, trim, 0, 1.35, -0.25, 1.54, 2.64, 0.12, 0.05);
   for (const s of [-1, 1])
     box(p, ivory, s * 0.737, 1.37, 0, 0.089, 2.72, 0.63, 0.04);
-  const books = [0x785885, 0xc58050, 0xb4adbe, 0x457082, 0x434368].map((c) =>
+  const books = [0x325384, 0x427a87, 0xa88f7a, 0x457082, 0x203358].map((c) =>
     metal(c),
   );
   for (let i = 0; i < 5; i++) {
@@ -158,7 +149,7 @@ function library() {
   plant(3.7, 2.738, -3, 0.34);
 }
 function lounge() {
-  const rug = metal(0xebadc0, 0.05, 1, { map: grain });
+  const rug = metal(0x1f3046, 0.05, 1, { map: grain });
   pool(scene, 4.69, -0.48, 4.8, 4.66);
   cyl(scene, rug, 4.69, 0.016, -0.48, 1.79, 0.026);
   ring(scene, gold, 4.69, 0.034, -0.48, 1.655, 0.016);
@@ -174,7 +165,7 @@ function lounge() {
     ball(g, navy, 0, 0.066, 0.736, 0.075);
     pool(g, 0, 0.736, 0.52, 0.41);
   }
-  const fabric = metal(0xffe1bc, 0, 0.86, {
+  const fabric = metal(0x5d6676, 0, 0.86, {
     map: grain,
     bumpMap: grain,
     bumpScale: 0.022,
@@ -186,7 +177,7 @@ function lounge() {
   ball(p, fabric, 0, 1.044, 0.14, 0.811, 0.211, 0.736);
   const pillow = box(
     p,
-    metal(0xca6942, 0, 0.93, { map: grain }),
+    metal(0x99492b, 0, 0.93, { map: grain }),
     0.229,
     1.468,
     -0.016,
@@ -211,11 +202,20 @@ function lounge() {
     ],
     0.039,
   );
-  cyl(light, lit(0xffbd69), -1.17, 3.145, 0, 0.33, 0.456, 0.508);
+  cyl(
+    light,
+    metal(0x815336, 0.6, 0.39, { emissive: 0x703410 }),
+    -1.17,
+    3.145,
+    0,
+    0.33,
+    0.456,
+    0.508,
+  );
   ring(light, gold, -1.17, 3.37, 0, 0.33, 0.034);
-  ball(light, lit(0xfff3bf), -1.17, 2.922, 0, 0.496, 0.099, 0.496);
-  glow(light, -1.17, 2.94, 0.48, 2.91, 2.91, 0xff912e, 0.56);
-  glow(light, -1.17, 2.89, 0.48, 1.46, 0.49, 0xffdc85, 0.57);
+  ball(light, lit(0xffbf6b), -1.17, 2.89, 0, 0.496, 0.099, 0.496);
+  glow(light, -1.17, 2.94, 0.48, 2.91, 2.91, 0xff852d, 0.27);
+  glow(light, -1.17, 2.89, 0.48, 1.46, 0.49, 0xffbc52, 0.53);
   const table = group(scene, 5.75, 0, 0.38);
   pool(table, 0, 0, 1.4, 1, 0.047);
   cyl(table, gold, 0, 0.49, 0, 0.045, 0.91);
@@ -243,12 +243,12 @@ function lounge() {
       0,
     ]);
   curve(moon, white, pts, 0.036);
-  glow(moon, 0, 0, 0, 0.77, 0.77, 0xffbb62);
+  glow(moon, 0, 0, 0, 0.77, 0.77, 0x88dcff);
 }
 export function interior() {
   telescope();
   plant(-5.16, 0, -0.54, 0.97);
-  plant(1.64, 0.86, -4, 0.315);
+  plant(-5.75, 0, -1.58, 1.36);
   consoleTable();
   library();
   lounge();

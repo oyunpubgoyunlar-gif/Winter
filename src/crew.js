@@ -25,10 +25,17 @@ import {
   grain,
 } from "./kit";
 
-const plush = metal(0xfff2db, 0, 0.92, { map: grain, emissive: 0x473527 });
+const plush = new T.MeshPhysicalMaterial({
+  color: 0xfafcff,
+  roughness: 0.92,
+  map: grain,
+  sheen: 1,
+  sheenColor: 0xbfeaff,
+  sheenRoughness: 0.78,
+});
 const cocoa = metal(0x311b29, 0.09, 0.2),
   blush = metal(0xff9683, 0, 1);
-const silk = metal(0x7154af, 0.16, 0.5, { map: grain });
+const silk = metal(0x007dd9, 0.16, 0.5, { map: grain });
 // Short tapered tufts follow an ellipsoid normal, with a little gravity.
 function fuzzy(p, x, y, z, a, b, c, count) {
   const part = group(p, x, y, z);
@@ -51,7 +58,7 @@ function fuzzy(p, x, y, z, a, b, c, count) {
     pos.y -= 0.019;
     vertices.push(...pos);
     const shade = 0.75 + Math.random() * 0.21;
-    for (const v of [shade, shade, 1]) colors.push(v, v * 0.86, v * 0.69);
+    for (const v of [shade, shade, 1]) colors.push(v, v, v);
   }
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
@@ -68,7 +75,7 @@ function fuzzy(p, x, y, z, a, b, c, count) {
   const fluff = mesh(
     part,
     geo,
-    metal(0xffffff, 0, 0.98, { vertexColors: true, emissive: 0x49362a }),
+    metal(0xffffff, 0, 0.98, { vertexColors: true, emissive: 0x223042 }),
     0,
     0,
     0,
@@ -123,7 +130,7 @@ function captain() {
   ball(body, navy, 0, 1.09, 0.543, 0.091, 0.091, 0.018);
   for (const a of [0, pi / 2])
     ball(body, white, 0, 1.09, 0.563, 0.019, 0.073, 0.012).rotation.z = a;
-  let start = 0;
+  let start = -3;
   tick.push((t) => {
     const dt = t - start,
       joy = Math.max(0, 1 - dt / 2.1);
@@ -152,7 +159,13 @@ function captain() {
 }
 function astro() {
   const root = group(scene, 1.79, 2.51, 0.04);
-  const hull = metal(0xf1efff, 0.39, 0.26);
+  const hull = new T.MeshPhysicalMaterial({
+    color: 0xf3faff,
+    metalness: 0.24,
+    roughness: 0.23,
+    clearcoat: 1,
+    clearcoatRoughness: 0.13,
+  });
   const visor = metal(0x080e26, 0.32, 0.2);
   ball(root, hull, 0, 0, 0, 0.561, 0.467, 0.474);
   ball(root, trim, 0, -0.013, 0.218, 0.523, 0.382, 0.333);
@@ -249,7 +262,7 @@ function purr() {
 function cat() {
   const root = group(scene, 1.54, 0, 2.56);
   root.rotation.y = -0.32;
-  const grey = metal(0x776d82, 0.03, 0.92, { map: grain });
+  const grey = metal(0x607895, 0.03, 0.92, { map: grain });
   const head = group(root, 0, 0.813, 0.091),
     ears = [],
     eyes = [];

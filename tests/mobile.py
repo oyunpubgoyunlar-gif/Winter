@@ -20,7 +20,7 @@ with sync_playwright() as playwright:
     line = page.locator("#line")
     page.wait_for_selector("#line.show")
     assert not page.locator("#rotate").is_visible()
-    assert "rüzgârını" in line.inner_text()
+    assert "Halkaların" in line.inner_text()
     glass = page.locator(".glass").evaluate_all(
         """nodes => nodes.map(node => {
           const style = getComputedStyle(node)
@@ -28,7 +28,7 @@ with sync_playwright() as playwright:
         })"""
     )
     assert glass and all(
-        "blur(20px)" in blur and width == "1px" and "inset" in shadow
+        "blur(24px)" in blur and width == "1px" and "inset" in shadow
         for blur, width, shadow in glass
     )
     page.evaluate("""() => {

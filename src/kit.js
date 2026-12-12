@@ -16,14 +16,14 @@ export function texture(path) {
 export const grain = texture("grain");
 grain.wrapS = grain.wrapT = T.RepeatWrapping;
 grain.repeat.set(3, 3);
-export const ivory = metal(0xffebd8, 0.17, 0.48, { map: grain }),
-  trim = metal(0x393850, 0.68, 0.31),
-  silver = metal(0xc9c8e0, 0.74, 0.28),
-  gold = metal(0xe4a264, 0.65, 0.32),
-  navy = metal(0x24253f, 0.33),
-  white = lit(0xfff4ff),
-  blue = lit(0x8cecff),
-  pink = lit(0xe1b6ff);
+export const ivory = metal(0x243951, 0.54, 0.41),
+  trim = metal(0x111e31, 0.68, 0.31),
+  silver = metal(0x4c6381, 0.76, 0.36),
+  gold = metal(0x648cb1, 0.65, 0.32),
+  navy = metal(0x071420, 0.33),
+  white = lit(0xf4ffff),
+  blue = lit(new T.Color(0.01, 1.95, 3.8)),
+  ice = lit(new T.Color(0.14, 1.64, 2.45));
 export function place(parent, obj, x, y, z) {
   parent.add(obj);
   obj.position.set(x, y, z);
@@ -148,7 +148,7 @@ export function pool(
   w,
   d,
   y = 0.012,
-  color = 0x130e29,
+  color = 0x05132e,
   alpha = 0.84,
   add = false,
 ) {

@@ -1,161 +1,145 @@
 import * as T from "three";
-import { mesh, lit, texture, glow, tick, group, ball, pi } from "./kit";
-
-// Include luminous, depth-tested effects in Three's transmission buffer.
-// Additive blending is explicit, so these need not be in the transparent queue.
-function luminous(obj, order) {
-  obj.renderOrder = order;
-  obj.material.transparent = false;
-  obj.material.blending = T.AdditiveBlending;
-  obj.material.depthWrite = false;
-  return obj;
-}
-
-function starField(scene) {
-  const sky = texture("sky");
-  const backdrop = lit(0xc0b3f8, { map: sky });
-  mesh(scene, new T.PlaneGeometry(104, 52), backdrop, 0, 5, -40).renderOrder =
-    -5;
-  mesh(scene, new T.PlaneGeometry(82, 48), backdrop, 0, 14, 0).rotation.x =
-    pi / 2;
-  const cloud = lit(0x7865bc, { map: sky, opacity: 0.34 });
-  const nebula = luminous(
-    mesh(scene, new T.PlaneGeometry(64, 37), cloud, 0, 7, -27),
-    -3,
-  );
-  nebula.rotation.z = -0.54;
-  tick.push((t) => (nebula.position.x = Math.sin(0.045 * t) * 1.8));
-  for (const [z, count, size, speed] of [
-    [-31, 1100, 0.041, 0.016],
-    [-18, 420, 0.036, 0.036],
-    [-7, 110, 0.022, 0.079],
-  ]) {
-    const g = new T.BufferGeometry(),
-      coords = [],
-      colors = [];
-    for (let i = 0; i < count; i++) {
-      const d = 10 - z;
-      coords.push(
-        (Math.random() - 0.5) * d,
-        3 + (Math.random() - 0.5) * d * 0.59,
-        z - Math.random() * 4,
-      );
-      const c = new T.Color(
-        [0x97ceff, 0xffd6b8, 0xfff9ee][i % 3],
-      ).multiplyScalar(0.25 + Math.random() * 0.85);
-      colors.push(...c);
-    }
-    g.setAttribute("position", new T.Float32BufferAttribute(coords, 3));
-    g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-    const layer = luminous(
-      new T.Points(g, new T.PointsMaterial({ size, vertexColors: true })),
-      2,
-    );
-    scene.add(layer);
-    tick.push((t) => {
-      layer.position.x = 1.67 * Math.sin(t * speed);
-      layer.position.y = 0.44 * Math.cos(t * speed * 1.4);
-      layer.material.opacity = 0.73 + 0.19 * Math.cos(t * speed * 18);
-    });
-  }
-}
-const vertex = `
- varying vec2 vUv;
- varying vec3 n;
- varying vec3 eye;
- void main(){
-   vUv=uv;
-   n=normalMatrix*normal;
-   vec4 p=modelViewMatrix*vec4(position,1.);
-   eye=-p.xyz;
-   gl_Position=projectionMatrix*p;
- }`;
-function ringSystem(sky, time) {
-  const pivot = group(sky);
-  pivot.rotation.order = "ZXY";
-  pivot.rotation.set(-1.34, 0, 0.29);
-  const rings = new T.RingGeometry(2.43, 3.77, 180, 1);
-  const material = new T.ShaderMaterial({
-    vertexShader: vertex,
-    side: T.DoubleSide,
-    uniforms: { time },
-    fragmentShader: `
-    uniform float time;
-    varying vec2 vUv;
-    void main(){
-      vec2 p=vUv*2.-1.;
-      float r=length(p);
-      float a=atan(p.y,p.x)-time*.053;
-      float density=.42+.26*sin(r*196.)+.19*sin(r*397.)+.1*sin(r*720.);
-      density*=smoothstep(.65,.76,r)*(1.-smoothstep(.87,1.,r));
-      density*=.53+.41*cos(2.*a+sin(7.*a+29.*r));
-      density+=.72*exp(-abs(r-.944)*330.)+.46*exp(-abs(r-.713)*320.);
-      gl_FragColor=vec4(mix(vec3(1.,.54,.16),vec3(1.,.79,.66),r),density*.63);
-      #include <colorspace_fragment>
-    }`,
-  });
-  luminous(mesh(pivot, rings, material, 0, 0, 0), 3);
-  const dust = new T.BufferGeometry();
-  const coords = [];
-  for (let i = 0; i < 885; i++) {
-    const a = Math.random() * pi * 2,
-      r = 2.66 + Math.random() * 0.99;
-    coords.push(
-      r * Math.cos(a),
-      r * Math.sin(a),
-      (Math.random() - 0.5) * 0.049,
-    );
-  }
-  dust.setAttribute("position", new T.Float32BufferAttribute(coords, 3));
-  const belt = luminous(
-    new T.Points(
-      dust,
-      new T.PointsMaterial({ color: 0xffd3a4, size: 0.016, opacity: 0.34 }),
-    ),
-    4,
-  );
-  pivot.add(belt);
-  tick.push((t) => (belt.rotation.z = t * 0.05));
-}
+import { mesh, group, texture, pi, tick, lit, glow } from "./kit";
 
 export function orbit(scene) {
-  starField(scene);
-  const sky = group(scene, -0.55, 3.51, -12);
-  const rock = texture("desert");
-  rock.wrapS = rock.wrapT = T.RepeatWrapping;
-  rock.anisotropy = 4;
-  const time = { value: 0 };
-  const globe = new T.ShaderMaterial({
-    uniforms: { rock: { value: rock }, time },
-    vertexShader: vertex,
-    fragmentShader: `
-   uniform sampler2D rock;
-   uniform float time;
-   varying vec2 vUv;
-   varying vec3 n;
-   varying vec3 eye;
-   void main(){
-     vec3 N=normalize(n);
-     vec3 L=mat3(viewMatrix)*normalize(vec3(-.85,.58,.20));
-     float sun=dot(N,L);
-     float rim=1.-clamp(dot(N,normalize(eye)),0.,1.);
-     vec2 uv=vUv+vec2(time*.003,0.);
-     vec3 sand=texture2D(rock,uv).rgb;
-     float detail=texture2D(rock,uv*3.5+vec2(time*.002,0.)).g;
-     sand*=.84+detail*.78;
-     vec3 color=mix(vec3(.032,.009,.047)+sand*.048,sand*1.67,smoothstep(-.33,.69,sun));
-     color+=vec3(1.,.31,.061)*pow(rim,2.)*(sun+.99);
-     color+=vec3(1.,.68,.5)*pow(rim,5.);
-     gl_FragColor=vec4(color,1.);
-     #include <colorspace_fragment>
-   }`,
-  });
-  mesh(sky, new T.SphereGeometry(1.97, 96, 60), globe, 0, 0, 0).rotation.z =
-    0.32;
-  ringSystem(sky, time);
-  luminous(glow(sky, 0, 0.1, -0.14, 8, 8, 0xff6929, 1.05), 1);
-  luminous(glow(sky, -1.39, 1.52, 0.1, 2.4, 2.4, 0xffbb77, 0.55), 1);
-  ball(sky, lit(0xffddc8), 3.25, 1.56, 0.1, 0.14);
-  luminous(glow(sky, 3.25, 1.56, 0.12, 0.93, 0.93, 0xffc299), 1);
-  tick.push((t) => (time.value = t));
+  dust(scene);
+  const sky = mesh(
+    scene,
+    new T.SphereGeometry(84, 64, 40),
+    lit(0x8495b9, { map: texture("nebula"), side: T.BackSide }),
+    0,
+    3,
+    10,
+  );
+  sky.rotation.set(0.15, 1.4, 0.38);
+  const system = group(scene, 1.05, 3.64, -40);
+  system.rotation.z = 0.31;
+  const vertexShader = `
+ varying vec3 n,eye;
+ varying vec2 v;
+ void main(){
+ vec4 p=modelViewMatrix*vec4(position,1.);
+ n=normalMatrix*normal;
+ eye=-p.xyz;
+ v=uv;
+ gl_Position=projectionMatrix*p;
+ }`;
+  const planet = mesh(
+    system,
+    new T.SphereGeometry(5.21, 96, 64),
+    new T.ShaderMaterial({
+      vertexShader,
+      uniforms: { clouds: { value: texture("storm") } },
+      fragmentShader: `
+ varying vec3 n,eye;varying vec2 v;
+ uniform sampler2D clouds;
+ void main(){
+ vec3 N=normalize(n);
+ float edge=1.-max(0.,dot(N,normalize(eye)));
+ float sun=dot(N,normalize(vec3(-.85,.6,.12)));
+ float storm=texture2D(clouds,v).r;
+ vec3 tint=mix(vec3(.004,.057,.25),vec3(.55,1.02,1.74),pow(storm,.75));
+ vec3 col=tint*(.022+0.83*smoothstep(-.5,.92,sun));
+ col+=vec3(.03,.36,1.18)*pow(edge,1.7)+vec3(1.4,2.,2.6)*pow(edge,4.2);
+ gl_FragColor=vec4(col,1.);
+ }`,
+    }),
+    0,
+    0,
+    0,
+  );
+  tick.push((t) => (planet.rotation.y = 0.3 + t * 0.013));
+  const halo = mesh(
+    system,
+    new T.PlaneGeometry(24, 24),
+    new T.ShaderMaterial({
+      transparent: true,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      vertexShader,
+      fragmentShader: `varying vec2 v;
+ void main(){
+ float d=max(0.,length(v-.5)*24.-5.25);
+ gl_FragColor=vec4(.08,.46,1.,1.19*exp(-d*3.)+.21*exp(-d*.66));
+ }`,
+    }),
+    0,
+    0,
+    0,
+  );
+  halo.lookAt(0, 3, 10);
+  const rings = mesh(
+    system,
+    new T.RingGeometry(6.35, 13.4, 192),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      forceSinglePass: true,
+      vertexShader: `varying vec3 pos;void main(){pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);}`,
+      fragmentShader: `varying vec3 pos;
+ void main(){
+ float r=length(pos.xy);
+ float band=1.-smoothstep(.05,.38,fwidth(r));
+ float b=.52+band*.13*sin(25.*r)+.1*sin(7.*r);
+ float gaps=smoothstep(.08,.14,abs(r-10.62))*smoothstep(.028,.072,abs(r-9.35));
+ float a=smoothstep(6.35,8.4,r)*(1.-smoothstep(11.,13.4,r))*gaps;
+ a+=.71*exp(-abs(r-12.65)*13.)+.54*exp(-abs(r-6.78)*18.);
+ gl_FragColor=vec4(vec3(.34,.72,1.24)*(.56+b),a*b*.81);
+ }`,
+    }),
+    0,
+    0,
+    0,
+  );
+  rings.rotation.x = -pi / 2 + 0.18;
+  for (const [x, y, r] of [
+    [-14, 5, 1.5],
+    [-8, 1, 1],
+    [10, 9, 1.8],
+    [-4, 8, 1.4],
+  ]) {
+    glow(scene, x, y, -31, r * 1.84, r * 1.84, 0x3c9cff, 0.29);
+    glow(scene, x, y, -31, 0.43, 0.43, 0xffffff, 1);
+    for (const s of [1, -1])
+      glow(scene, x, y, -31, s > 0 ? r : 0.09, s > 0 ? 0.09 : r, 0xc5ffff, 1);
+  }
+}
+
+// Sparse points at different depths between the glazing and the planet.
+function dust(scene) {
+  let seed = 738;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const near of [false, true]) {
+    const positions = [],
+      colors = [];
+    for (let i = 0; i < (near ? 630 : 4900); i++) {
+      const d = near ? 19 + random() * 12 : 68;
+      const x = random() * 2 - 1;
+      const y = random() - 0.18;
+      positions.push(x * d, 3 + y * d, 10 - d);
+      const amount =
+        (0.06 + Math.pow(random(), 5) * 2.7) * (near ? 0.19 : 0.82);
+      colors.push(0.54 * amount, 0.85 * amount, amount);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+    g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    const points = new T.Points(
+      g,
+      new T.PointsMaterial({
+        vertexColors: true,
+        size: near ? 0.054 : 0.135,
+        depthWrite: false,
+        transparent: true,
+        blending: T.AdditiveBlending,
+      }),
+    );
+    scene.add(points);
+    if (near)
+      tick.push((t) => {
+        points.position.x = 0.64 * Math.sin(t * 0.09);
+        points.position.y = 0.43 * Math.cos(t * 0.18);
+      });
+  }
 }

@@ -1,4 +1,16 @@
-import { glazing } from "./glass";
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Environment, MeshReflectorMaterial } from "@react-three/drei";
+import {
+  EffectComposer,
+  Bloom,
+  N8AO,
+  ToneMapping,
+  FXAA,
+} from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
+
 import { lightCrew } from "./materials";
 import * as T from "three";
 import {
@@ -13,8 +25,8 @@ import {
   AudioLines,
   Smartphone,
 } from "lucide";
-import { batch, bloom } from "./render";
-import { scene, tick } from "./kit";
+import { batch } from "./render";
+import { scene, tick, grain } from "./kit";
 import { orbit } from "./orbit";
 import { bridge } from "./bridge";
 import { interior } from "./interior";
@@ -47,27 +59,19 @@ document.addEventListener("pointerdown", (e) => {
   button.append(ripple);
 });
 const el = (id) => document.getElementById(id);
-const canvas = document.querySelector("canvas");
-const renderer = new T.WebGLRenderer({
-  canvas,
-  antialias: true,
-  powerPreference: "low-power",
-});
-const camera = new T.PerspectiveCamera(44, 1, 0.08, 90);
+const canvas = el("room");
+const camera = new T.PerspectiveCamera(44, 1, 0.18, 120);
 camera.position.set(0, 3.25, 10);
 camera.rotation.order = "YXZ";
-const exterior = new T.Scene();
-orbit(exterior);
-bridge(renderer);
-glazing(exterior, scene.environment);
+camera.rotation.x = -0.144;
+orbit(scene);
+bridge();
 interior();
 batch(scene);
-const render = bloom(renderer, exterior);
 const actors = crew();
 lightCrew(actors);
 const roots = actors.map((a) => a.root);
 let t = 0,
-  quality = 1,
   zoom = 1,
   targetZoom = 1,
   yaw = 0,
@@ -82,7 +86,7 @@ function say(text, ms = 3500) {
   timer = setTimeout(() => line.classList.remove("show"), ms);
 }
 const lines = [
-  "Kızıl Çöl’ün rüzgârını şimdiden hissediyorum!",
+  "Halkaların arasından bir yıldız kaydı!",
   "Astro, bu gece yıldızları birlikte sayalım mı?",
   "Köprüye hoş geldin! Manzara harika, değil mi?",
 ];
@@ -184,55 +188,128 @@ canvas.onpointerup = (e) => {
     interact(roots.indexOf(o));
   } else line.classList.remove("show");
 };
-function resize() {
-  camera.aspect = innerWidth / innerHeight;
-  camera.fov = T.MathUtils.radToDeg(
-    2 * Math.atan(Math.max(0.432, 0.83 / camera.aspect)),
-  );
-  camera.updateProjectionMatrix();
-  renderer.transmissionResolutionScale = quality === 1 ? 1 : 0.76;
-  renderer.setPixelRatio(
-    Math.min(
-      devicePixelRatio,
-      1.65,
-      Math.sqrt(2100000 / (innerWidth * innerHeight)),
-    ) * quality,
-  );
-  renderer.setSize(innerWidth, innerHeight, false);
-}
-resize();
-window.addEventListener("resize", resize);
-let last = 0,
-  frames = 0,
-  elapsed = 0;
-function draw(now) {
-  requestAnimationFrame(draw);
-  if (innerWidth <= innerHeight || document.hidden) return;
-  const interval = (now - last) / 1000;
-  const dt = Math.min(interval, 0.08);
-  if (dt < 0.015) return;
-  if (!last) say(lines[index++], 8500);
-  last = now;
-  t += dt;
-  elapsed += Math.min(interval, 0.25);
-  frames++;
-  if (elapsed > 3) {
-    if (frames / elapsed < 32 && quality > 0.72) {
-      quality = Math.max(0.72, quality * 0.85);
-      resize();
+
+const mobile = matchMedia("(pointer: coarse)").matches;
+function FlightDeck() {
+  const { size, invalidate, setDpr } = useThree();
+  const [eco, setEco] = useState(false);
+  useEffect(() => {
+    camera.fov = T.MathUtils.radToDeg(
+      2 * Math.atan(Math.max(0.432, (0.785 * size.height) / size.width)),
+    );
+    camera.updateProjectionMatrix();
+    setDpr(
+      Math.min(
+        devicePixelRatio,
+        mobile ? 1.55 : 1.65,
+        Math.sqrt((mobile ? 1050000 : 2100000) / (size.width * size.height)),
+      ) * (eco ? 0.77 : 1),
+    );
+  }, [size, setDpr, eco]);
+  useEffect(() => {
+    let frame,
+      last = 0,
+      count = 0,
+      elapsed = 0;
+    function step(now) {
+      frame = requestAnimationFrame(step);
+      if (document.hidden || innerHeight >= innerWidth) {
+        last = 0;
+        return;
+      }
+      const ms = now - last;
+      if (ms < (mobile ? 31 : 15)) return;
+      if (last && !eco) {
+        elapsed += Math.min(ms, 250);
+        count++;
+        if (elapsed > 4000) {
+          if ((count * 1000) / elapsed < 24) setEco(true);
+          elapsed = count = 0;
+        }
+      }
+      last = now;
+      invalidate();
     }
-    frames = elapsed = 0;
-  }
-  const damp = (v, to) => T.MathUtils.damp(v, to, 6, dt);
-  camera.rotation.y = damp(camera.rotation.y, yaw);
-  camera.position.x = -0.93 * Math.sin(camera.rotation.y);
-  camera.position.y = 3.25 + 0.4 * (camera.rotation.x + 0.144);
-  camera.rotation.x = damp(camera.rotation.x, -0.144 + pitch);
-  zoom = damp(zoom, targetZoom);
-  camera.zoom = zoom;
-  camera.updateProjectionMatrix();
-  for (const fn of tick) fn(t);
-  render(scene, camera, quality === 1);
+    step(performance.now());
+    return () => cancelAnimationFrame(frame);
+  }, [invalidate, eco]);
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.08);
+    if (!t && innerWidth > innerHeight) {
+      say(lines[index++], 6500);
+      requestAnimationFrame(() => el("loading").remove());
+    }
+    if (innerWidth <= innerHeight) return;
+    t += dt;
+    const damp = (v, to) => T.MathUtils.damp(v, to, 6, dt);
+    camera.rotation.y = damp(camera.rotation.y, yaw);
+    camera.position.x = -0.93 * Math.sin(camera.rotation.y);
+    camera.position.y = 3.25 + 0.4 * (camera.rotation.x + 0.144);
+    camera.rotation.x = damp(camera.rotation.x, -0.144 + pitch);
+    zoom = damp(zoom, targetZoom);
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+    for (const fn of tick) fn(t);
+
+    camera.updateMatrixWorld();
+  }, -1);
+  return (
+    <>
+      <Environment files="./bridge.hdr" environmentIntensity={0.13} />
+      <hemisphereLight args={[0xc0e6ff, 0x6681ae, 0.17]} />
+      <directionalLight position={[-4, 7, 5]} intensity={0.69} />
+      <primitive object={scene} />
+      <mesh rotation-x={-Math.PI / 2} position-z={5}>
+        <circleGeometry args={[11, 128]} />
+        {eco ? (
+          <meshStandardMaterial
+            color="#19283c"
+            metalness={0.45}
+            roughness={0.33}
+          />
+        ) : (
+          <MeshReflectorMaterial
+            color="#253854"
+            metalness={0.26}
+            roughness={0.43}
+            bumpMap={grain}
+            bumpScale={0.012}
+            resolution={mobile ? 384 : 640}
+            mirror={0.48}
+            mixStrength={3.3}
+            blur={[280, 120]}
+            mixBlur={0.82}
+          />
+        )}
+      </mesh>
+      <EffectComposer multisampling={mobile || eco ? 0 : 2}>
+        <N8AO
+          enabled={!eco}
+          halfRes
+          quality="performance"
+          aoRadius={0.39}
+          intensity={2.4}
+          distanceFalloff={0.64}
+        />
+        <Bloom
+          mipmapBlur
+          luminanceThreshold={0.81}
+          intensity={0.42}
+          levels={5}
+        />
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        <FXAA enabled={mobile || eco} />
+      </EffectComposer>
+    </>
+  );
 }
-camera.rotation.x = -0.144;
-requestAnimationFrame(draw);
+createRoot(canvas).render(
+  <Canvas
+    camera={camera}
+    frameloop="demand"
+    flat
+    gl={{ antialias: false, powerPreference: "low-power" }}
+  >
+    <FlightDeck />
+  </Canvas>,
+);

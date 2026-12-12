@@ -1,7 +1,7 @@
 # Winter
 Uygulamamin burda görünmesin istiyorum
 
-## LUNA Çatı Katı
+## LUNA Köprü
 
 İlk aşama, yatay ekran için tasarlanmış etkileşimli 3B köprü odasıdır.
 WebGL 2 destekli güncel bir tarayıcı kullanın. Tam ekran simgesi,
@@ -35,23 +35,21 @@ Gerçek cihazda yön kilidi ve uzun süreli performansı ayrıca kontrol edin.
 
 ### Kaynaklar
 
-`src/main.js` kamera ve dokunma kontrollerini, `crew.js` karakterleri,
+`src/main.jsx` kamera ve dokunma kontrollerini, `crew.js` karakterleri,
 `bridge.js` mimariyi, `interior.js` eşyaları ve `orbit.js` dış manzarayı yönetir.
-`kit.js` ortak 3B bileşenleri, `render.js` çizim birleştirmeyi ve parıltı efektini içerir.
+`kit.js` ortak 3B bileşenleri, `render.js` sabit nesnelerin birleştirilmesini içerir.
 `public/` içindeki dokular yereldir. Harici model servisi veya API anahtarı gerekmez.
 
-### Cam, hologramlar ve mobil çizim
+### Köprü ve görüntü kalitesi
 
-`src/glass.js` pencere ile kubbenin fiziksel cam özelliklerini belirler.
-`src/render.js` önce camın arkasındaki uzay katmanlarını, ardından iç mekânı
-çizer. Bu sıralama, cam kırılması için hazırlanan ara görüntüye karakterleri
-ve mobilyaları dahil etmez.
+React Three Fiber sahnesinde yerel `bridge.hdr` ortamı, yansıtıcı kompozit
+zemin, yarı çözünürlüklü N8AO, Bloom ve ACES Filmic kullanılır. Pencere ile
+kubbenin ince camı yansıma ve alfa karışımı kullanır. Böylece kırılma için
+ikinci bir sahne çizimi gerekmez. Yıldız alanı, gaz devi ve halkaları
+`src/orbit.js` içinde, tarama çizgili GLSL projeksiyonları `src/holograms.js`
+içinde tanımlanır.
 
-`src/holograms.js` duvar grafiklerini ve masa projeksiyonunu üretir.
-`src/materials.js` metal yüzeylerin normal ve pürüzlülük haritalarını,
-oda geometrisine göre sabit ortam gölgelemesini ve karakterlerin kenar
-ışığını hesaplar. Odanın boyutları veya sütun konumları değişirse gölgeleme
-haritasının ölçülerini de güncelleyin.
-
-Performans düştüğünde çizim çözünürlüğü ve camın kırılma çözünürlüğü
-azalır. Tam ekran parıltı işlemi kapanır, yerel ışık haleleri kalır.
+Dokunmatik cihazlarda kare hızı yaklaşık 30 FPS ile sınırlandırılır.
+Dikey konumda ve arka planda sürekli çizim durur. Performans düştüğünde
+piksel oranı düşer, ekran alanı gölgelemesi ve gerçek zamanlı ayna geçişi
+kapanır. Temas gölgeleri ve HDR ortam yansımaları korunur.

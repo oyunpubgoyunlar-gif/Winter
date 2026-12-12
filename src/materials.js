@@ -61,49 +61,9 @@ function brush() {
   };
 }
 const brushed = brush();
-function occlusion(floor, sign) {
-  return makeMap(256, (x, y, n) => {
-    const u = x / (n - 1),
-      v = y / (n - 1);
-    let d;
-    if (floor) {
-      // Top UVs of the 38 × 19 deck. Side walls are angled inward.
-      const X = Math.abs((u - 0.5) * 38),
-        Z = 14.5 - v * 19;
-      d = Math.min(
-        Z + 3.91,
-        (Z + 4.28) * Math.cos(0.966) - (X - 5.2) * Math.sin(0.966),
-        Math.hypot(X - 5.18, Z + 3.52) - 0.8,
-      );
-    } else {
-      const s = (sign === 1 ? u : 1 - u) * 14.4,
-        height = v * 5.44;
-      d = Math.min(
-        s - 1.17,
-        height - 0.27,
-        5.31 - height,
-        Math.abs(height - 0.96) * 7 + 0.17,
-        Math.abs(height - 4.47) * 7 + 0.16,
-      );
-    }
-    const ao = 1 - 0.95 * Math.exp(-Math.max(0, d) * 3.4);
-    return [ao * 255, 0, 0];
-  });
+export function titanium() {
+  return metal(0x213249, 0.62, 0.64, brushed(false));
 }
-export function titanium(floor = false, sign = 1) {
-  return metal(
-    floor ? 0xa59bad : 0x88899d,
-    floor ? 0.52 : 0.58,
-    floor ? 0.49 : 0.64,
-    {
-      ...brushed(floor),
-      aoMap: occlusion(floor, sign),
-      aoMapIntensity: 1,
-    },
-  );
-}
-
-// A cool skylight above the crew and an amber reflection from the reading nook.
 // Clone shared materials so that the effect doesn't leak onto the furniture.
 export function lightCrew(actors) {
   const copies = new Map();
@@ -121,9 +81,9 @@ export function lightCrew(actors) {
             `
        vec3 worldN = inverseTransformDirection(normal, viewMatrix);
        float grazing = pow(1. - clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.35);
-       vec3 edge = vec3(.22,.43,1.)*max(0.,dot(worldN,normalize(vec3(-1.,.9,-.25))))
-         +vec3(1.,.42,.13)*max(0.,dot(worldN,normalize(vec3(1.,.55,-.38))));
-       outgoingLight += edge*grazing*1.48;
+       vec3 edge = vec3(.04,.43,1.)*max(0.,dot(worldN,normalize(vec3(-1.,.9,-.25))))
+         +vec3(.15,.76,1.)*max(0.,dot(worldN,normalize(vec3(1.,.55,-.38))));
+       outgoingLight += edge*grazing*1.36;
        #include <opaque_fragment>
     `,
           );

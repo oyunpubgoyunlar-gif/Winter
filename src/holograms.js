@@ -12,7 +12,7 @@ import {
 } from "./kit";
 
 const cyan = "#5cffff",
-  violet = "#c5a2ff";
+  ice = "#b6e9ff";
 function trace(c, color, width, points) {
   c.strokeStyle = color;
   c.lineWidth = width;
@@ -35,7 +35,7 @@ function chart(c, left) {
   const gradient = c.createLinearGradient(0, 0, 1100, 560);
   gradient.addColorStop(0, "#458cff3d");
   gradient.addColorStop(0.42, "#4ea4ff0d");
-  gradient.addColorStop(1, "#b08bff30");
+  gradient.addColorStop(1, "#528dff30");
   c.fillStyle = gradient;
   c.beginPath();
   c.roundRect(5, 5, 1070, 630, 53);
@@ -51,7 +51,7 @@ function chart(c, left) {
       [x + 50 * s, 5],
       [x + 177 * s, 5],
     ]);
-    trace(c, violet, 4, [
+    trace(c, ice, 4, [
       [x, 474],
       [x, 580],
       [x + 50 * s, 635],
@@ -62,13 +62,13 @@ function chart(c, left) {
   c.fillStyle = cyan;
   c.shadowColor = cyan;
   c.fillText(left ? "YILDIZ HARİTASI" : "ATMOSFER", 60, 80);
-  c.fillStyle = violet;
+  c.fillStyle = ice;
   c.font = "28px monospace";
   c.fillText("LUNA   /   04", 795, 80);
   if (left) {
     for (const r of [105, 203, 273]) arc(c, 536, 344, r, "#aeabff98", 2);
     for (let i = 0; i < 160; i++) {
-      c.fillStyle = i % 3 ? cyan : violet;
+      c.fillStyle = i % 3 ? cyan : ice;
       c.fillRect(Math.random() * 1000 + 40, 110 + 490 * Math.random(), 4, 4);
     }
     const path = [
@@ -92,14 +92,14 @@ function chart(c, left) {
       c.fill();
       arc(c, x, y, 17, "#58ffffcc", 2);
     }
-    arc(c, 869, 498, 56, violet, 4);
+    arc(c, 869, 498, 56, ice, 4);
     c.beginPath();
     c.ellipse(869, 498, 106, 18, -0.47, 0, 2 * pi);
     c.stroke();
   } else {
     for (const r of [135, 190, 209]) arc(c, 285, 354, r, "#879aff99", 2);
     arc(c, 285, 354, 161, cyan, 12, 2.36, 3.76);
-    arc(c, 285, 354, 161, violet, 7, 0.04, 1.73);
+    arc(c, 285, 354, 161, ice, 7, 0.04, 1.73);
     for (let i = 0; i < 54; i++)
       arc(c, 285, 354, 183, cyan, 12, (i * pi) / 27, 0.017);
     c.font = "bold 67px monospace";
@@ -111,7 +111,7 @@ function chart(c, left) {
         [546, y],
         [1000, y],
       ]);
-      trace(c, i === 1 ? violet : cyan, 11, [
+      trace(c, i === 1 ? ice : cyan, 11, [
         [546, y],
         [956 - 93 * i, y],
       ]);
@@ -127,9 +127,25 @@ export function display(p, s) {
   const left = s < 0;
   const map = paint(1080, 640, (c) => chart(c, left));
   const screen = panel(p, map, 0, 0, 0, 3.71, 2.2, 1, true);
-  screen.material.color.multiplyScalar(1.9);
+  const clock = { value: 0 };
+  screen.material = new T.ShaderMaterial({
+    vertexShader: vertex,
+    uniforms: { chart: { value: map }, time: clock },
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    fragmentShader: `
+    varying vec2 v;uniform sampler2D chart;uniform float time;
+    void main(){
+      vec4 ink=texture2D(chart,v);
+      vec2 q=min(v,1.-v);
+      float edge=exp(-min(q.x*1.7,q.y)*126.);
+      float scan=.78+.22*sin((v.y-time*.018)*335.);
+      gl_FragColor=vec4(ink.rgb*2.4+vec3(.12,.9,1.8)*edge,(ink.a+.55*edge)*scan);
+    }`,
+  });
   const dot = ball(p, white, 0, 0, 0.024, 0.035);
-  glow(dot, 0, 0, 0.3, 9, 9, 0x4bedff, 0.9);
+  glow(dot, 0, 0, 0.3, 0.56, 0.56, 0x4bedff, 0.9);
   const scan = paint(512, 64, (c) => {
     const g = c.createLinearGradient(0, 0, 0, 64);
     g.addColorStop(0, "#49e4ff00");
@@ -166,7 +182,8 @@ export function display(p, s) {
         0.026,
       );
   tick.push((t) => {
-    p.position.y = 2.79 + Math.sin(0.98 * t + s) * 0.047;
+    clock.value = t;
+    p.position.y = 2.91 + Math.sin(0.98 * t + s) * 0.047;
     p.position.z = 0.127 + 0.028 * Math.cos(0.83 * t);
     sweep.position.y = 0.97 * Math.sin(0.68 * t + s);
     dot.position.set(
@@ -213,7 +230,7 @@ export function projection(p, holo) {
     vec2 coords=fract(v*vec2(16.,8.));
     float grid=1.-smoothstep(0.,.046,min(abs(coords.x-.5),abs(coords.y-.5)));
     vec3 tint=mix(vec3(.04,.055,.48),vec3(.015,1.,1.32),land);
-    gl_FragColor=vec4(tint*(.29+.71*scan)+vec3(.15,.75,1.)*(grid*.55+pow(edge,2.)*2.6),.8);
+    gl_FragColor=vec4(tint*(.29+.71*scan)+vec3(.15,.75,1.)*(grid*.55+pow(edge,2.)*3.1),.28+.28*land+.36*edge);
     #include <colorspace_fragment>
    }`,
   });
