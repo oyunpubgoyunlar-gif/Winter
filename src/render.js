@@ -8,6 +8,7 @@ export function batch(scene) {
   scene.traverse((o) => {
     if (
       !o.isMesh ||
+      o.userData.replaceable ||
       o.material.transparent ||
       (!o.userData.staticLED && !o.material.isMeshStandardMaterial)
     )

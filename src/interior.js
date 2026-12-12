@@ -1,3 +1,4 @@
+import { modelSlot } from "./models";
 import { projection } from "./holograms";
 
 import {
@@ -39,9 +40,9 @@ function consoleTable() {
   cyl(p, navy, 0, 1.34, 0, 1.17, 0.06);
   for (const r of [0.28, 0.39, 0.65, 1, 1.12])
     ring(p, r === 0.39 ? white : blue, 0, 1.379, 0, r, 0.009);
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < 24; i++) {
     const g = group(p, 0, 1.381, 0);
-    g.rotation.y = (i * pi) / 24;
+    g.rotation.y = (i * pi) / 12;
     box(
       g,
       i % 4 ? blue : white,
@@ -53,6 +54,7 @@ function consoleTable() {
       i % 4 ? 0.036 : 0.144,
     ).userData.staticLED = true;
   }
+  modelSlot("masa", p, 1.38);
   const holo = group(p, 0, 2.3, 0);
   projection(p, holo);
   const orbit = ring(holo, white, 0, 0, 0, 0.81, 0.012, 1.23);
@@ -78,12 +80,12 @@ function plant(x, y, z, k) {
   cyl(p, ivory, 0, 0.31, 0, 0.432, 0.6, 0.311);
   ring(p, gold, 0, 0.575, 0, 0.43, 0.026);
   cyl(p, navy, 0, 0.615, 0, 0.388, 0.025);
-  for (let i = 0; i < 21; i++) {
+  for (let i = 0; i < 12; i++) {
     const g = group(p, 0, 0.6, 0);
     g.rotation.y = i * 2.4;
-    const h = 0.46 + 0.023 * i;
+    const h = 0.46 + 0.04 * i;
     const leaf = ball(g, foliage[i % 3], 0, h * 0.83, 0.32, 0.156, h, 0.064);
-    leaf.rotation.x = 1.1 - 0.046 * i;
+    leaf.rotation.x = 1.1 - 0.079 * i;
   }
 }
 function telescope() {
@@ -114,6 +116,7 @@ function telescope() {
   }
   cyl(scope, trim, -0.33, -0.12, 0, 0.064, 0.68);
   bar(scope, gold, [0, 0, 0], [-0.33, 0, 0], 0.052);
+  modelSlot("teleskop", p, 2.84);
 }
 function library() {
   const p = group(scene, 3.54, 0, -3.05);
@@ -146,6 +149,7 @@ function library() {
       box(p, gold, x, y + 0.17, 0.255, 0.112, 0.024, 0.012);
     }
   }
+  modelSlot("kitaplik", p, 2.73);
   plant(3.7, 2.738, -3, 0.34);
 }
 function lounge() {
@@ -187,6 +191,7 @@ function lounge() {
     0.154,
   );
   pillow.rotation.set(-0.32, 0.12, -0.195);
+  modelSlot("koltuk", p, 2.39);
   const light = group(scene, 5.66, 0.04, -1.48);
   cyl(light, trim, 0, 0.059, 0, 0.48, 0.11);
   curve(
@@ -216,6 +221,7 @@ function lounge() {
   ball(light, lit(0xffbf6b), -1.17, 2.89, 0, 0.496, 0.099, 0.496);
   glow(light, -1.17, 2.94, 0.48, 2.91, 2.91, 0xff852d, 0.27);
   glow(light, -1.17, 2.89, 0.48, 1.46, 0.49, 0xffbc52, 0.53);
+  modelSlot("lamba", light, 3.9);
   const table = group(scene, 5.75, 0, 0.38);
   pool(table, 0, 0, 1.4, 1, 0.047);
   cyl(table, gold, 0, 0.49, 0, 0.045, 0.91);
@@ -248,7 +254,7 @@ function lounge() {
 export function interior() {
   telescope();
   plant(-5.16, 0, -0.54, 0.97);
-  plant(-5.75, 0, -1.58, 1.36);
+
   consoleTable();
   library();
   lounge();

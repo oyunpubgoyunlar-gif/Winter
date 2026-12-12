@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>LUNA · Derinlik testi</title>
+<output>Kontrol ediliyor…</output>
+<script type="module">
+  import { Box3, Raycaster, Vector3 } from "three";
+  import { scene } from "../src/kit.js";
+  import { orbit } from "../src/orbit.js";
+  import { bridge } from "../src/bridge.js";
+  import { glazing } from "../src/glass.js";
+
+  const result = document.querySelector("output");
+  function check(condition, message) {
+    if (!condition) {
+      result.textContent = message;
+      throw new Error(message);
+    }
+  }
+
+  bridge();
+  scene.updateMatrixWorld(true);
+  const ray = new Raycaster(new Vector3(0, 3, 5), new Vector3(0, 0, -1));
+  const front = ray.intersectObjects(
+    scene.children.filter((o) => o.isMesh),
+    false,
+  )[0];
+  check(
+    front.object.material === glazing && Math.abs(front.point.z + 6) < 0.001,
+    "Ön cam hatalı",
+  );
+  check(
+    glazing.isMeshPhysicalMaterial &&
+      glazing.transparent &&
+      glazing.opacity === 0.25 &&
+      glazing.roughness === 0.1,
+    "Cam malzemesi hatalı",
+  );
+
+  // Sample only the shell, before adding actors, floor reflections or sky.
+  const hull = scene.children.filter(
+    (object) =>
+      object.isMesh &&
+      (!object.material.transparent || object.material === glazing),
+  );
+  for (const y of [0.1, 3, 5.55]) {
+    ray.ray.origin.y = y;
+    for (let i = 0; i < 360; i++) {
+      const angle = (i * Math.PI) / 180;
+      ray.ray.direction.set(Math.sin(angle), 0, -Math.cos(angle));
+      check(
+        ray.intersectObjects(hull, false).some((hit) => hit.distance <= 11.05),
+        `Duvar açıklığı y=${y}, açı=${i}`,
+      );
+    }
+  }
+
+  orbit(scene);
+  const system = scene.getObjectByName("Planet and rings");
+  const bounds = new Box3().setFromObject(system);
+  check(
+    system.position.z === -250 &&
+      system.children[0].geometry.parameters.radius === 45,
+    "Gezegen yerleşimi hatalı",
+  );
+  check(bounds.max.z < front.point.z, "Halkalar camı geçiyor");
+  result.textContent = "OK " + bounds.max.z.toFixed(2);
+</script>

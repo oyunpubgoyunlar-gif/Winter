@@ -48,7 +48,8 @@ function strip(mat, pathA, pathB) {
   geo.setIndex(indices);
   geo.computeVertexNormals();
   mat.side = T.DoubleSide;
-  mesh(scene, geo, mat, 0, 0, 0);
+  const face = mesh(scene, geo, mat, 0, 0, 0);
+  if (mat === glazing) face.renderOrder = -1;
 }
 function arc(start, end, y, d) {
   return Array.from({ length: 81 }, (_, i) =>
@@ -59,7 +60,7 @@ function wall(start, end, y1, y2, d, mat) {
   strip(mat, arc(start, end, y1, d), arc(start, end, y2, d));
 }
 function windowFrame() {
-  wall(-8.96, 8.96, 0, height, -0.12, glazing);
+  wall(-8.96, 8.96, 0, height, 0, glazing);
   // Layered rounded reveals, with the upper corners softer than the sill.
   function outline(pad, d, outer = false) {
     const path = [];
@@ -93,6 +94,7 @@ function windowFrame() {
     }
     return [...path, path[0]];
   }
+  strip(shell, outline(0, 0.43, true), outline(0, 0, true));
   const layers = [
     [0, 0, trim],
     [0.034, 0.1, silver],
@@ -152,7 +154,8 @@ function station(s) {
 function bays(s) {
   station(s);
   const side = (a, b, y, Y, d, m) => wall(a * s, b * s, y, Y, d, m);
-  side(8.96, 26, 0, height, 0, shell);
+  // Close both halves at the rear seam. Overlap the floor and roof edges.
+  side(8.92, pi * radius + 0.06, -0.05, height + 0.05, 0, shell);
   side(9.45, 14.1, 1.38, 4.47, 0.045, trim);
   for (const [y, h, d, m] of [
     [0, 0.23, 0.39, trim],
@@ -191,7 +194,14 @@ function bays(s) {
 function dome() {
   const z = 0.05,
     r = 5.59;
-  const roof = mesh(scene, new T.RingGeometry(r, 11, 128), ivory, 0, height, z);
+  const roof = mesh(
+    scene,
+    new T.RingGeometry(r, 11.04, 128),
+    ivory,
+    0,
+    height,
+    z,
+  );
   const positions = roof.geometry.attributes.position;
   for (let i = 129; i < positions.count; i++)
     positions.setY(i, positions.getY(i) + 5 - z);
@@ -205,6 +215,7 @@ function dome() {
     z,
   );
   glass.scale.y = 0.49;
+  glass.renderOrder = -1;
   for (const [size, t, m, y] of [
     [4.78, 0.08, trim, 0],
     [4.9, 0.093, silver, 0],
@@ -273,7 +284,6 @@ export function bridge() {
   }
   pool(scene, -3.55, 1.24, 4.1, 3.9, 0.008, 0x009fff, 0.24, true);
   pool(scene, 1.79, 0.04, 1.34, 1.15, 0.008, 0x12bfff, 0.19, true);
-  lamp(scene, 0x008aff, 3.6, -3.55, 1.75, 1.24, 4.8);
-  lamp(scene, 0xff9a43, 7.7, 4.48, 2.72, -0.83, 4.9);
-  lamp(scene, 0x258bff, 2.8, 0, 4, -3.96, 7);
+
+  lamp(scene, 0xff9a43, 5.4, 4.48, 2.72, -0.83, 4.9);
 }

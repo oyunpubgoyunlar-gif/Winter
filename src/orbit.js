@@ -1,18 +1,25 @@
 import * as T from "three";
 import { mesh, group, texture, pi, tick, lit, glow } from "./kit";
 
-export function orbit(scene) {
+const planetRadius = 45;
+const orbitScale = planetRadius / 5.21;
+export function orbit(parent) {
+  const scene = group(parent);
+  scene.name = "Exterior";
+  scene.renderOrder = -3;
   dust(scene);
   const sky = mesh(
     scene,
-    new T.SphereGeometry(84, 64, 40),
+    new T.SphereGeometry(680, 64, 40),
     lit(0x8495b9, { map: texture("nebula"), side: T.BackSide }),
     0,
     3,
     10,
   );
   sky.rotation.set(0.15, 1.4, 0.38);
-  const system = group(scene, 1.05, 3.64, -40);
+  const system = group(scene, -18, -5, -250);
+  system.name = "Planet and rings";
+  system.renderOrder = -4;
   system.rotation.z = 0.31;
   const vertexShader = `
  varying vec3 n,eye;
@@ -26,7 +33,7 @@ export function orbit(scene) {
  }`;
   const planet = mesh(
     system,
-    new T.SphereGeometry(5.21, 96, 64),
+    new T.SphereGeometry(planetRadius, 96, 64),
     new T.ShaderMaterial({
       vertexShader,
       uniforms: { clouds: { value: texture("storm") } },
@@ -67,6 +74,7 @@ export function orbit(scene) {
     0,
     0,
   );
+  halo.scale.setScalar(orbitScale);
   halo.lookAt(0, 3, 10);
   const rings = mesh(
     system,
@@ -92,17 +100,27 @@ export function orbit(scene) {
     0,
     0,
   );
+  rings.scale.setScalar(orbitScale);
   rings.rotation.x = -pi / 2 + 0.18;
+  // A conservative bound includes all possible ring inclinations.
+  if (
+    system.position.z + rings.geometry.parameters.outerRadius * orbitScale >=
+    -6
+  )
+    throw new Error("Planet system intersects the window");
+  const stars = group(scene, 0, 3, -400);
+  stars.scale.setScalar(10);
+  stars.renderOrder = -5;
   for (const [x, y, r] of [
     [-14, 5, 1.5],
     [-8, 1, 1],
     [10, 9, 1.8],
     [-4, 8, 1.4],
   ]) {
-    glow(scene, x, y, -31, r * 1.84, r * 1.84, 0x3c9cff, 0.29);
-    glow(scene, x, y, -31, 0.43, 0.43, 0xffffff, 1);
+    glow(stars, x, y - 3, 0, r * 1.84, r * 1.84, 0x3c9cff, 0.29);
+    glow(stars, x, y - 3, 0, 0.43, 0.43, 0xffffff, 1);
     for (const s of [1, -1])
-      glow(scene, x, y, -31, s > 0 ? r : 0.09, s > 0 ? 0.09 : r, 0xc5ffff, 1);
+      glow(stars, x, y - 3, 0, s > 0 ? r : 0.09, s > 0 ? 0.09 : r, 0xc5ffff, 1);
   }
 }
 
@@ -114,7 +132,7 @@ function dust(scene) {
     const positions = [],
       colors = [];
     for (let i = 0; i < (near ? 630 : 4900); i++) {
-      const d = near ? 19 + random() * 12 : 68;
+      const d = near ? 165 + random() * 24 : 410;
       const x = random() * 2 - 1;
       const y = random() - 0.18;
       positions.push(x * d, 3 + y * d, 10 - d);
@@ -129,7 +147,7 @@ function dust(scene) {
       g,
       new T.PointsMaterial({
         vertexColors: true,
-        size: near ? 0.054 : 0.135,
+        size: near ? 0.38 : 0.81,
         depthWrite: false,
         transparent: true,
         blending: T.AdditiveBlending,
@@ -138,8 +156,8 @@ function dust(scene) {
     scene.add(points);
     if (near)
       tick.push((t) => {
-        points.position.x = 0.64 * Math.sin(t * 0.09);
-        points.position.y = 0.43 * Math.cos(t * 0.18);
+        points.position.x = 3.2 * Math.sin(t * 0.09);
+        points.position.y = 2.1 * Math.cos(t * 0.18);
       });
   }
 }

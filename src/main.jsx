@@ -1,3 +1,4 @@
+import { Models } from "./models";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -60,7 +61,7 @@ document.addEventListener("pointerdown", (e) => {
 });
 const el = (id) => document.getElementById(id);
 const canvas = el("room");
-const camera = new T.PerspectiveCamera(44, 1, 0.18, 120);
+const camera = new T.PerspectiveCamera(44, 1, 0.18, 820);
 camera.position.set(0, 3.25, 10);
 camera.rotation.order = "YXZ";
 camera.rotation.x = -0.144;
@@ -255,12 +256,16 @@ function FlightDeck() {
   }, -1);
   return (
     <>
-      <Environment files="./bridge.hdr" environmentIntensity={0.13} />
-      <hemisphereLight args={[0xc0e6ff, 0x6681ae, 0.17]} />
-      <directionalLight position={[-4, 7, 5]} intensity={0.69} />
+      <Environment files="./bridge.hdr" environmentIntensity={0.083} />
+      <directionalLight
+        position={[-1, 2, -7]}
+        color="#8dcaff"
+        intensity={0.48}
+      />
       <primitive object={scene} />
+      <Models />
       <mesh rotation-x={-Math.PI / 2} position-z={5}>
-        <circleGeometry args={[11, 128]} />
+        <circleGeometry args={[11.04, 128]} />
         {eco ? (
           <meshStandardMaterial
             color="#19283c"
@@ -271,7 +276,7 @@ function FlightDeck() {
           <MeshReflectorMaterial
             color="#253854"
             metalness={0.26}
-            roughness={0.43}
+            roughness={0.5}
             bumpMap={grain}
             bumpScale={0.012}
             resolution={mobile ? 384 : 640}
@@ -294,7 +299,7 @@ function FlightDeck() {
         <Bloom
           mipmapBlur
           luminanceThreshold={0.81}
-          intensity={0.42}
+          intensity={0.32}
           levels={5}
         />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />

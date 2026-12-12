@@ -53,3 +53,17 @@ Dokunmatik cihazlarda kare hızı yaklaşık 30 FPS ile sınırlandırılır.
 Dikey konumda ve arka planda sürekli çizim durur. Performans düştüğünde
 piksel oranı düşer, ekran alanı gölgelemesi ve gerçek zamanlı ayna geçişi
 kapanır. Temas gölgeleri ve HDR ortam yansımaları korunur.
+
+### Hazır modeller
+
+`src/models.jsx` içindeki `useGLTF` yükleyicisi, proje kökündeki
+[`models/` klasöründe](models/README.md) bulunan GLB dosyalarını derlemede
+bulur. Her modeli bağımsız yükler. Dosya adları ve yönler için klasördeki
+tabloya bakın.
+
+### Derinlik kontrolü
+
+Vite geliştirme sunucusunda `/tests/depth.html` sayfasını açın. Test, camın
+konum ve malzemesini, üç farklı yükseklikte 360 yönden duvarların kapanmasını
+ve gezegen ile halkaların ön camın dışında kalmasını doğrular. Başarı durumunda
+`OK` ile birlikte sistemin sınırlayıcı kutusunun en yüksek Z değerini gösterir.

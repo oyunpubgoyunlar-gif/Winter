@@ -62,7 +62,7 @@ function brush() {
 }
 const brushed = brush();
 export function titanium() {
-  return metal(0x213249, 0.62, 0.64, brushed(false));
+  return metal(0x161b26, 0.62, 0.64, brushed(false));
 }
 // Clone shared materials so that the effect doesn't leak onto the furniture.
 export function lightCrew(actors) {
@@ -83,7 +83,7 @@ export function lightCrew(actors) {
        float grazing = pow(1. - clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.35);
        vec3 edge = vec3(.04,.43,1.)*max(0.,dot(worldN,normalize(vec3(-1.,.9,-.25))))
          +vec3(.15,.76,1.)*max(0.,dot(worldN,normalize(vec3(1.,.55,-.38))));
-       outgoingLight += edge*grazing*1.36;
+       outgoingLight += edge*grazing*.97 + diffuseColor.rgb * .088 * max(0.,worldN.z);
        #include <opaque_fragment>
     `,
           );

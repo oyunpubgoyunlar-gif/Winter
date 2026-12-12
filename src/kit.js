@@ -16,13 +16,13 @@ export function texture(path) {
 export const grain = texture("grain");
 grain.wrapS = grain.wrapT = T.RepeatWrapping;
 grain.repeat.set(3, 3);
-export const ivory = metal(0x243951, 0.54, 0.41),
+export const ivory = metal(0x161b26, 0.54, 0.41),
   trim = metal(0x111e31, 0.68, 0.31),
   silver = metal(0x4c6381, 0.76, 0.36),
   gold = metal(0x648cb1, 0.65, 0.32),
   navy = metal(0x071420, 0.33),
   white = lit(0xf4ffff),
-  blue = lit(new T.Color(0.01, 1.95, 3.8)),
+  blue = lit(new T.Color(0.01, 1.2, 2.6)),
   ice = lit(new T.Color(0.14, 1.64, 2.45));
 export function place(parent, obj, x, y, z) {
   parent.add(obj);
@@ -36,7 +36,7 @@ export function mesh(p, g, m, x, y, z) {
   o.castShadow = o.receiveShadow = m.isMeshStandardMaterial && !m.transparent;
   return o;
 }
-const sphere = new T.SphereGeometry(1, 26, 18),
+const sphere = new T.SphereGeometry(1, 22, 16),
   cube = new T.BoxGeometry();
 export function ball(p, m, x, y, z, a, b = a, c = a) {
   const o = mesh(p, sphere, m, x, y, z);
@@ -154,6 +154,7 @@ export function pool(
 ) {
   const o = panel(p, fade, x, y, z, w, d, alpha, add);
   o.material.color.set(color);
+  o.userData.floorEffect = true;
   o.rotation.x = -pi / 2;
   return o;
 }

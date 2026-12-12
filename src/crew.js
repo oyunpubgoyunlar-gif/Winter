@@ -1,3 +1,4 @@
+import { modelSlot } from "./models";
 import * as T from "three";
 import {
   scene,
@@ -6,7 +7,6 @@ import {
   box,
   ring,
   bar,
-  mesh,
   cyl,
   ball,
   trim,
@@ -29,6 +29,8 @@ const plush = new T.MeshPhysicalMaterial({
   color: 0xfafcff,
   roughness: 0.92,
   map: grain,
+  bumpMap: grain,
+  bumpScale: 0.016,
   sheen: 1,
   sheenColor: 0xbfeaff,
   sheenRoughness: 0.78,
@@ -36,53 +38,6 @@ const plush = new T.MeshPhysicalMaterial({
 const cocoa = metal(0x311b29, 0.09, 0.2),
   blush = metal(0xff9683, 0, 1);
 const silk = metal(0x007dd9, 0.16, 0.5, { map: grain });
-// Short tapered tufts follow an ellipsoid normal, with a little gravity.
-function fuzzy(p, x, y, z, a, b, c, count) {
-  const part = group(p, x, y, z);
-  ball(part, plush, 0, 0, 0, a, b, c);
-  const vertices = [],
-    colors = [];
-  const n = new T.Vector3(),
-    pos = new T.Vector3(),
-    side = new T.Vector3();
-  for (let i = 0; i < count; i++) {
-    n.randomDirection();
-    pos.set(n.x * a, n.y * b, n.z * c);
-    side
-      .randomDirection()
-      .cross(n)
-      .normalize()
-      .multiplyScalar(0.006 + Math.random() * 0.007);
-    vertices.push(...pos.clone().sub(side), ...pos.clone().add(side));
-    pos.addScaledVector(n, 0.012 + 0.026 * Math.random());
-    pos.y -= 0.019;
-    vertices.push(...pos);
-    const shade = 0.75 + Math.random() * 0.21;
-    for (const v of [shade, shade, 1]) colors.push(v, v, v);
-  }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
-  geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-  geo.setAttribute(
-    "normal",
-    new T.BufferAttribute(new Float32Array(vertices.length), 3),
-  );
-  const normals = geo.attributes.normal;
-  for (let i = 0; i < vertices.length; i += 3) {
-    n.fromArray(vertices, i).normalize();
-    normals.setXYZ(i / 3, n.x, n.y, n.z);
-  }
-  const fluff = mesh(
-    part,
-    geo,
-    metal(0xffffff, 0, 0.98, { vertexColors: true, emissive: 0x223042 }),
-    0,
-    0,
-    0,
-  );
-  fluff.castShadow = false;
-  return part;
-}
 function eye(p, x, y, z, r) {
   const o = group(p, x, y, z);
   ball(o, cocoa, 0, 0, 0, r, r * 1.23, r * 0.58);
@@ -97,18 +52,18 @@ function captain() {
   const contact = pool(root, 0, 0.13, 1.55, 0.84);
   const head = group(body, 0, 1.661, 0);
   head.rotation.x = -0.19;
-  fuzzy(head, 0, 0, 0, 0.758, 0.708, 0.638, 19000);
+  ball(head, plush, 0, 0, 0, 0.758, 0.708, 0.638);
   ball(head, metal(0xc69771, 0, 1), 0, -0.026, 0.36, 0.629, 0.492, 0.333);
   ball(head, metal(0xffd19b, 0.01, 0.86), 0, -0.034, 0.399, 0.61, 0.47, 0.321);
-  fuzzy(body, 0, 0.778, 0, 0.588, 0.678, 0.493, 11600);
+  ball(body, plush, 0, 0.778, 0, 0.588, 0.678, 0.493);
   const arms = [],
     eyes = [];
   for (const s of [-1, 1]) {
     const arm = group(body, 0.463 * s, 1.054, 0);
-    fuzzy(arm, 0, -0.326, 0, 0.188, 0.469, 0.208, 3100);
+    ball(arm, plush, 0, -0.326, 0, 0.188, 0.469, 0.208);
     ball(arm, plush, -0.104 * s, -0.574, 0.139, 0.09, 0.14, 0.086);
     arms.push(arm);
-    fuzzy(body, 0.291 * s, 0.182, 0.114, 0.247, 0.18, 0.324, 2200);
+    ball(body, plush, 0.291 * s, 0.182, 0.114, 0.247, 0.18, 0.324);
     eyes.push(eye(head, 0.244 * s, 0.008, 0.693, 0.056));
     ball(head, blush, 0.369 * s, -0.104, 0.641, 0.098, 0.047, 0.02).rotation.y =
       s * 0.42;
@@ -130,6 +85,7 @@ function captain() {
   ball(body, navy, 0, 1.09, 0.543, 0.091, 0.091, 0.018);
   for (const a of [0, pi / 2])
     ball(body, white, 0, 1.09, 0.563, 0.019, 0.073, 0.012).rotation.z = a;
+  modelSlot("kaptan", body, 2.37);
   let start = -3;
   tick.push((t) => {
     const dt = t - start,
@@ -221,6 +177,7 @@ function astro() {
     0.396,
     0.04,
   );
+  modelSlot("astro", root, 1.47, -0.81);
   const shadow = pool(scene, 1.79, 0.04, 1.72, 1.2, 0.014, 0x19172b, 0.42);
   let until = -1;
   tick.push((t) => {
@@ -291,6 +248,7 @@ function cat() {
   }
   ball(head, blush, 0, -0.031, 0.343, 0.039, 0.026, 0.018);
   const tailShadow = pool(root, 0.55, -0.144, 0.84, 0.4, 0.014, 0x181326, 0.67);
+  tailShadow.userData.floorEffect = false;
   const tail = group(root, 0.19, 0.121, -0.144);
   curve(
     tail,
@@ -304,6 +262,7 @@ function cat() {
     0.076,
   );
   ball(tail, plush, 0.524, 0.379, 0, 0.077);
+  modelSlot("kedi", root, 1.31);
   let until = -1;
   tick.push((t) => {
     const happy = t < until;
